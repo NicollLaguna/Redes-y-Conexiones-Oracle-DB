@@ -1,0 +1,377 @@
+/* --- GLOBAL STYLES (MINIMALIST TECH) --- */
+body {
+    font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding-top: 30px; 
+    padding-bottom: 50px; 
+    background-color: #f0f4f8; 
+    color: #334e68;
+    /* CORRECCIÓN PRINCIPAL: Esconde el scroll horizontal en todo momento */
+    overflow-x: hidden !important; 
+}
+
+/* --- ESTILO PARA CÓDIGO --- */
+code {
+    background-color: #e6f0ff; 
+    color: #334e68;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-family: 'Consolas', monospace; 
+    font-size: 0.9em;
+}
+
+pre {
+    background-color: #f4f4f4;
+    padding: 15px;
+    border-radius: 5px;
+    /* Asegura que el contenido desbordante dentro de PRE use scroll interno */
+    overflow-x: auto; 
+    font-size: 0.9em;
+    border: 1px solid #c7d8e6;
+    max-width: 100%; /* Asegura que el bloque de código no exceda el ancho del contenedor */
+    box-sizing: border-box; /* Incluye padding y borde en el ancho total */
+}
+
+/* --- CONTENT STYLES --- */
+.container {
+    max-width: 1000px; 
+    margin: 30px auto;
+    overflow: hidden; 
+    padding: 0 20px;
+}
+
+h1 {
+    color: #007bff; 
+    border-bottom: 1px solid #c7d8e6;
+    padding-bottom: 15px;
+    font-size: 2.2em;
+}
+
+h2 {
+    color: #28a745; 
+    margin-top: 35px;
+    border-left: 4px solid #28a745;
+    padding-left: 15px;
+    font-weight: 500;
+}
+
+section {
+    background: #ffffff;
+    padding: 30px;
+    margin-bottom: 25px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* --- HERO SECTION STYLES (Solo para index.html) --- */
+#hero {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: #ffffff;
+    text-align: center;
+    padding: 60px 20px;
+    border-radius: 10px;
+    margin-bottom: 30px;
+}
+
+#hero h1 {
+    font-size: 3em;
+    margin-bottom: 15px;
+    color: #ffffff;
+    border-bottom: none;
+}
+
+.cta-button {
+    display: inline-block;
+    background-color: #ffc107;
+    color: #334e68;
+    padding: 12px 25px;
+    text-decoration: none;
+    font-size: 1.1em;
+    border-radius: 50px;
+    margin-top: 25px;
+    transition: background-color 0.3s, transform 0.1s;
+    font-weight: 700;
+}
+
+.cta-button:hover {
+    background-color: #e0a800;
+    transform: translateY(-2px);
+}
+
+/* --- RESPONSIVE VIDEO CONTAINER --- */
+.video-responsive {
+    overflow: hidden;
+    position: relative;
+    height: 300px; 
+    max-height: 40vh; 
+    max-width: 400px; 
+    margin: 20px auto; 
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.video-responsive iframe {
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    border: none;
+}
+
+/* --- BARRA DE PROGRESO --- */
+.progress-bar-container {
+    width: 100%;
+    background-color: #e9ecef;
+    height: 25px;
+    border-radius: 5px;
+    margin-bottom: 25px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    text-align: center;
+    line-height: 25px;
+    color: white;
+    background-color: #28a745; 
+    transition: width 1.5s ease-out;
+    font-weight: 700;
+    font-size: 0.85em;
+}
+
+/* --- CONTROLES DE NAVEGACIÓN --- */
+.nav-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-top: 1px solid #c7d8e6;
+    margin-top: 30px;
+}
+
+.nav-controls a, .nav-controls button {
+    text-decoration: none;
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-weight: 600;
+    transition: background-color 0.2s;
+    text-transform: uppercase;
+    font-size: 0.9em;
+    cursor: pointer;
+    border: none;
+    /* Asegura que los botones no hereden estilos extra de los navegadores */
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.nav-controls .btn-anterior {
+    background-color: #6c757d; 
+}
+
+.nav-controls .btn-siguiente {
+    background-color: #007bff; 
+}
+
+.nav-controls .btn-inicio {
+    background-color: #ffc107;
+    color: #334e68;
+}
+
+.nav-controls .disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* --- ESTILOS PARA LA SECCIÓN DE DESCARGA (UNIFORME Y CENTRADA) --- */
+.centered-section {
+    text-align: center; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.centered-section h2 {
+    color: #28a745;
+    border-left: none !important; 
+    padding-left: 0 !important;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.centered-section img {
+    max-width: 250px; 
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    margin-bottom: 25px; 
+}
+
+.download-button {
+    display: inline-block;
+    background-color: #28a745; 
+    color: #ffffff;
+    padding: 15px 30px;
+    text-decoration: none;
+    font-size: 1.2em;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.download-button:hover {
+    background-color: #1e7e34;
+}
+
+/* --- ESTILOS PARA EL MODAL DE FINALIZACIÓN --- */
+.modal {
+    display: none; 
+    position: fixed; 
+    z-index: 1000; 
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto; 
+    background-color: rgba(0,0,0,0.6); 
+}
+
+.modal-content {
+    background-color: #fefefe;
+    /* Ajuste el margen para centrar mejor en el viewport */
+    margin: 10vh auto; 
+    padding: 30px;
+    border: 1px solid #888;
+    width: 90%; 
+    max-width: 500px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    text-align: center;
+    position: relative;
+    animation-name: animatetop;
+    animation-duration: 0.4s;
+}
+
+@keyframes animatetop {
+    from {top: -300px; opacity: 0}
+    to {top: 0; opacity: 1}
+}
+
+.modal-content h2 {
+    color: #007bff;
+    font-size: 1.8em;
+    border-left: none;
+    padding-left: 0;
+}
+
+.close-button {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    position: absolute;
+    top: 10px;
+    right: 20px;
+}
+
+.close-button:hover,
+.close-button:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.modal-body p {
+    margin-top: 15px;
+    margin-bottom: 15px;
+    font-size: 1.1em;
+}
+
+
+/* ---------------------------------------------------------------------- */
+/* --- MEDIA QUERIES PARA RESPONSIVIDAD --- */
+/* ---------------------------------------------------------------------- */
+
+/* Estilos para tabletas y móviles grandes (hasta 600px de ancho) */
+@media (max-width: 600px) {
+    /* CONTROLES DE NAVEGACIÓN: Se apilan verticalmente */
+    .nav-controls {
+        flex-direction: column;
+    }
+    .nav-controls a, .nav-controls button {
+        width: 100%;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    /* ENCABEZADOS: Ligeramente más pequeños */
+    h1 {
+        font-size: 2em;
+    }
+    h2 {
+        font-size: 1.5em;
+    }
+}
+
+/* Estilos para móviles pequeños (hasta 480px, optimizado para 320px) */
+@media (max-width: 480px) {
+    /* AJUSTES GLOBALES */
+    .container {
+        padding: 0 10px; /* Reduce el padding lateral */
+    }
+    body {
+        padding-top: 15px;
+        padding-bottom: 25px;
+    }
+    
+    /* ENCABEZADOS Y TEXTO */
+    h1 {
+        font-size: 1.8em;
+        padding-bottom: 10px;
+    }
+    h2 {
+        font-size: 1.4em;
+        margin-top: 25px;
+        padding-left: 10px; /* Reduce el padding del borde verde */
+    }
+    
+    /* SECCIONES */
+    section {
+        padding: 20px 15px; /* Reduce el padding interno de las secciones */
+        margin-bottom: 20px;
+    }
+
+    /* HERO SECTION */
+    #hero {
+        padding: 40px 15px;
+    }
+    #hero h1 {
+        font-size: 2.2em;
+    }
+
+    /* BOTONES CTA */
+    .cta-button {
+        padding: 10px 20px;
+        font-size: 1em;
+    }
+    
+    /* SECCIÓN DESCARGA */
+    .download-button {
+        padding: 12px 25px;
+        font-size: 1.1em;
+    }
+
+    /* MODAL */
+    .modal-content {
+        width: 95%; /* Asegura que el modal no se pegue a los bordes */
+        margin: 5vh auto; /* Mueve el modal más arriba para mejor visibilidad */
+        padding: 20px;
+    }
+    .modal-content h2 {
+        font-size: 1.5em;
+    }
+}

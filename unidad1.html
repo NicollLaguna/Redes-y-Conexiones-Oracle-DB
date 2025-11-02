@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U1: Fundamentos de Red en Oracle DB</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u1" class="progress-bar" style="width: 0%;">1 de 7 (14%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 1. Fundamentos de la Arquitectura de Red en Oracle Database</h1>
+            <p>La conectividad de red es el cimiento sobre el cual opera cualquier sistema de gestión de bases de datos relacionales (RDBMS) de Oracle en un entorno cliente-servidor. Sin una configuración de red robusta y correctamente diagnosticada, ninguna aplicación puede interactuar con los datos. Esta unidad sienta las bases conceptuales, definiendo los actores y el flujo de comunicación, elementos indispensables para el DBA.</p>
+        </section>
+
+        <section>
+            <h2>1.1 El Concepto de Conexión y Sesión en Oracle</h2>
+            <p>Aunque a menudo se usan indistintamente, es crucial diferenciar entre una conexión y una sesión en el contexto de Oracle Database.</p>
+            
+            <h3>Conexión (Connection)</h3>
+            <p>Es el enlace físico o lógico establecido entre la aplicación cliente y el servidor de la base de datos a través de una red (usualmente <code>TCP/IP</code>). La conexión se gestiona mediante el software <code>Oracle Net Services</code>. Su propósito primario es establecer el camino de comunicación inicial. El fallo en la conexión se resuelve típicamente examinando el <code>Listener</code> y los archivos de configuración de red.</p>
+            
+            <h3>Sesión (Session)</h3>
+            <p>Es la instancia lógica de la comunicación dentro del servidor una vez que la conexión ha sido establecida exitosamente y el usuario se ha autenticado. La sesión es el espacio de trabajo del usuario dentro de la base de datos, donde se ejecutan sentencias <code>SQL</code> y se mantienen los estados transaccionales (transacciones abiertas, bloqueos, etc.). Cada sesión tiene asociada su propia área de memoria de programa (<code>PGA</code>).</p>
+        </section>
+        
+        <section>
+            <h2>1.2 Arquitectura Cliente-Servidor y Flujo de Comunicación</h2>
+            <p>Oracle opera bajo un modelo de procesamiento distribuido, donde el cliente solo maneja la interfaz de usuario, y el servidor realiza el trabajo pesado (cálculo, I/O, gestión de datos). El flujo de conexión es secuencial y altamente protocolizado:</p>
+            
+            <ol>
+                <li>Solicitud de Conexión: La aplicación cliente (ej. <code>SQL*Plus</code>) utiliza una cadena de conexión para invocar a <code>Oracle Net Services</code>.</li>
+                <li>Resolución de Nombre: <code>Oracle Net</code> utiliza archivos de configuración (como <code>tnsnames.ora</code>, cubierto en la Unidad 4) o métodos como <code>Easy Connect</code> para resolver el nombre del servicio al host y puerto del <code>Listener</code>.</li>
+                <li>Handshake con el Listener: El cliente establece una conexión <code>TCP/IP</code> con el <code>Listener</code>, que está esperando peticiones en su puerto designado (por defecto, <code>1521</code>).</li>
+                <li>Redirección y Proceso Dedicado: El <code>Listener</code> verifica que el servicio solicitado esté registrado en la instancia. Si es así, el <code>Listener</code> instruye al servidor para que lance (o asigne) un Proceso Dedicado. El <code>Listener</code> luego informa al cliente la dirección de este nuevo proceso.</li>
+                <li>Transferencia de Comunicación: El cliente finaliza la conexión con el <code>Listener</code> e inicia una nueva conexión <code>TCP/IP</code> directa con el Proceso Dedicado. Es en este punto donde la sesión comienza y el cliente puede enviar sentencias <code>SQL</code>.</li>
+            </ol>
+            <p>Este proceso es conocido como "Connection Hand-off" (Transferencia de Conexión), y es fundamental para la eficiencia del servidor, liberando al <code>Listener</code> para que pueda escuchar nuevas solicitudes inmediatamente.  </p>
+        </section>
+
+        <section>
+            <h2>1.3 Componentes Críticos del Proceso de Conexión</h2>
+            <p>La correcta configuración de red requiere el entendimiento de los roles de los siguientes componentes:</p>
+            
+            <ul>
+                <li><strong>Oracle Net Services (Capa de Red):</strong>
+                    <p>Es el software responsable de establecer y mantener la comunicación. Actúa como un traductor, permitiendo que la base de datos y la aplicación cliente se comuniquen sin importar las diferencias de protocolo de red o sistema operativo (Windows, Linux, etc.). Es la base de la interoperabilidad.</p>
+                </li>
+                <li><strong>Listener (Oyente):</strong>
+                    <p>Un proceso de servidor que opera de forma independiente a la instancia de la base de datos. Su función es actuar como un punto de entrada y una central telefónica: escucha las peticiones de conexión en un puerto específico y las redirige al proceso adecuado de la base de datos.</p>
+                </li>
+                <li><strong>Instancia de la Base de Datos (Database Instance):</strong>
+                    <p>El conjunto de procesos de fondo y la memoria compartida (<code>SGA</code>) que administra los datos. Una vez que el <code>Listener</code> entrega la conexión, la Instancia asume el control a través de su proceso dedicado.</p>
+                </li>
+                <li><strong>Proceso Dedicado (Dedicated Server Process):</strong>
+                    <p>Un proceso del sistema operativo creado específicamente para manejar las peticiones de una única sesión de cliente. Este proceso gestiona las sentencias <code>SQL</code> del cliente y utiliza su propia Área Global de Programa (<code>PGA</code>) para el trabajo exclusivo de esa sesión.</p>
+                </li>
+                <li><strong>PGA (Program Global Area):</strong>
+                    <p>Una región de memoria no compartida, privada del proceso servidor (dedicado o compartido) que contiene datos y estructuras de control para una única sesión. Incluye áreas críticas como la zona de clasificación (sort area) y la caché de cursores.</p>
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>1.4 Importancia de la Configuración de Red para el DBA</h2>
+            <p>Un DBA profesional debe dominar la configuración de red, no solo para la instalación inicial, sino para el mantenimiento preventivo y reactivo. La configuración de red es la primera capa de diagnóstico y seguridad:</p>
+            
+            <ul style="list-style-type: square;">
+                <li>Diagnóstico y Resiliencia: El 90% de los problemas de conexión se manifiestan con errores <code>ORA-12XXX</code>. Conocer la arquitectura permite aislar si el fallo está en el cliente (<code>tnsnames.ora</code>), el servidor (<code>listener.ora</code>), o la propia red.</li>
+                <li>Alta Disponibilidad: Tecnologías avanzadas como <code>Oracle Real Application Clusters (RAC)</code> dependen de una configuración de red meticulosa para balancear la carga de trabajo entre múltiples <code>Listener</code> y nodos, asegurando la continuidad operativa (Failover).</li>
+                <li>Seguridad: El archivo <code>sqlnet.ora</code> permite implementar reglas de encriptación de datos, autenticación avanzada y acceso restringido al <code>Listener</code>.</li>
+            </ul>
+            <p>Esta unidad concluye la base teórica; la próxima unidad, Unidad 2: Oracle Net Services, desglosará el funcionamiento interno de la capa de software que hace posible esta comunicación.</p>
+        </section>
+        
+        <div class="nav-controls">
+            <a href="./index.html" class="btn-inicio">🏠 Volver al Inicio</a>
+            
+            <a href="./unidad2.html" class="btn-siguiente">Siguiente: U2 Net Services</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u1');
+                if (progressBar) {
+                    // Se establece el ancho final (1/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '14.28%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

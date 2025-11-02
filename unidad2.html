@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U2: Oracle Net Services</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u2" class="progress-bar" style="width: 0%;">2 de 7 (28%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 2. Oracle Net Services</h1>
+            <p><code>Oracle Net Services</code> es el componente de la pila de red de Oracle que facilita la comunicación universal entre la aplicación cliente y la base de datos, independientemente del sistema operativo o el protocolo de red subyacente. Es la capa de abstracción que convierte las solicitudes de datos en paquetes de red legibles para el Listener y el servidor. Un DBA debe entender esta capa, ya que es la causa raíz de la mayoría de los errores de conectividad.</p>
+        </section>
+
+        <section>
+            <h2>2.1 Definición, Función y Arquitectura</h2>
+            <p><code>Oracle Net Services</code>, históricamente conocido como <code>SQL*Net</code>, es una suite de software que proporciona una solución de conectividad integrada. Sus funciones principales son:</p>
+            <ul>
+                <li><strong>Abstracción de Protocolos:</strong> Permite que la aplicación del cliente se comunique con el servidor utilizando el protocolo de red nativo (principalmente <code>TCP/IP</code>), mientras mantiene una interfaz de programación de aplicaciones (API) uniforme de Oracle.</li>
+                <li><strong>Resolución de Nombres:</strong> Contiene el software cliente que interpreta la cadena de conexión solicitada por el usuario (el alias) y la resuelve a una dirección de red física (host y puerto).</li>
+                <li><strong>Manejo de la Conexión:</strong> Es responsable de iniciar el flujo de comunicación y la transferencia de la conexión (`hand-off`) al proceso dedicado del servidor.</li>
+            </ul>
+        </section>
+        
+        <section>
+            <h2>2.2 Comunicación Detallada: Cliente, Listener y Servidor</h2>
+            <p>La interacción es un ciclo que se inicia en la capa de <code>Oracle Net</code> del cliente y concluye en la base de datos.</p>
+            
+            <ol>
+                <li>Cliente (Oracle Net): Lee la información de conexión (del <code>tnsnames.ora</code> o método alternativo) y determina la dirección del Listener. Envía un paquete de conexión inicial.</li>
+                <li>Listener (Oyente): Recibe el paquete en el puerto configurado (ej. 1521). Valida que el servicio solicitado (<code>SERVICE_NAME</code> o <code>SID</code>) esté disponible en la base de datos.</li>
+                <li>Establecimiento del Proceso Servidor: El Listener informa a la instancia de la base de datos de la solicitud. Si la base de datos está en modo Dedicado (el modo por defecto), la instancia inicia un nuevo proceso del sistema operativo para manejar la conexión.</li>
+                <li>Redirección (`Hand-off`): El Listener envía un mensaje de vuelta al cliente, indicándole la dirección de red del nuevo Proceso Dedicado creado.</li>
+                <li>Comunicación Directa: El cliente desconecta del Listener e inicia una nueva conexión directa con el Proceso Dedicado. A partir de este momento, el Listener ya no interviene en el intercambio de datos entre el cliente y el servidor.</li>
+            </ol>
+            <p>Este modelo de redirección optimiza los recursos, ya que el Listener solo maneja las peticiones iniciales y no el tráfico continuo de sentencias <code>SQL</code>.  </p>
+        </section>
+
+        <section>
+            <h2>2.3 Procesos de Servidor: Dedicados vs. Compartidos</h2>
+            <p>El tipo de proceso servidor que se asigna es una decisión de arquitectura crítica que afecta la escalabilidad y el uso de recursos.</p>
+            
+            <h3>2.3.1 Procesos Dedicados (Dedicated Server)</h3>
+            <ul>
+                <li><strong>Mecanismo:</strong> Se crea un proceso servidor (del sistema operativo) por cada conexión de cliente.</li>
+                <li><strong>Uso de Memoria:</strong> Cada proceso tiene su propia Área Global de Programa (<code>PGA</code>) dedicada y exclusiva.</li>
+                <li><strong>Ventaja:</strong> Máximo rendimiento y latencia mínima. Ideal para aplicaciones con alta intensidad de datos (OLAP, ETL, DSS) o para un número reducido de conexiones.</li>
+                <li><strong>Desventaja:</strong> Alto consumo de recursos (RAM y procesos) si el número de conexiones es muy elevado.</li>
+            </ul>
+
+            <h3>2.3.2 Procesos Compartidos (Shared Server - MTS)</h3>
+            <ul>
+                <li><strong>Mecanismo:</strong> Múltiples clientes comparten un pool más pequeño de procesos servidores (<code>Server Process</code>).</li>
+                <li><strong>Componentes Clave:</strong>
+                    <ul>
+                        <li>Dispatcher: Proceso que recibe las solicitudes de múltiples clientes y las coloca en una cola de solicitud (<code>Request Queue</code>).</li>
+                        <li>Shared Server: Proceso que toma una solicitud de la cola, la procesa y coloca la respuesta en la cola de respuesta (<code>Response Queue</code>) del Dispatcher del cliente.</li>
+                    </ul>
+                </li>
+                <li><strong>Ventaja:</strong> Ahorro significativo de recursos. Ideal para miles de conexiones simultáneas pero intermitentes (ej. aplicaciones web OLTP), donde la mayoría del tiempo los usuarios están inactivos.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>2.4 Interacción de SQLNET y Archivos de Configuración</h2>
+            <p>El término <code>SQLNET</code> se refiere al protocolo de comunicación de Oracle. La capa de <code>Oracle Net Services</code> interactúa con tres archivos de configuración primarios (cubiertos a detalle en la Unidad 4):</p>
+            
+            <ul>
+                <li><strong><code>tnsnames.ora</code> (Lado Cliente):</strong> Contiene las definiciones de los alias de conexión. <code>Oracle Net</code> lee este archivo para mapear el alias a una dirección de red.</li>
+                <li><strong><code>listener.ora</code> (Lado Servidor):</strong> Define cómo y dónde el Listener debe escuchar las conexiones (protocolos, puertos) y qué instancias de base de datos debe atender.</li>
+                <li><strong><code>sqlnet.ora</code> (Ambos Lados):</strong> Es el archivo de control. Define el método de resolución de nombres a utilizar (ej. <code>TNSNAMES</code> o <code>EZCONNECT</code>), así como parámetros de seguridad críticos como el cifrado y la configuración de autenticación avanzada.</li>
+            </ul>
+            <p>El entendimiento profundo de la interacción entre estos archivos y la capa de <code>Oracle Net</code> es la clave para la gestión avanzada y el diagnóstico efectivo de fallos de red.</p>
+        </section>
+        
+        <div class="nav-controls">
+            <a href="./unidad1.html" class="btn-anterior">Anterior: U1 Introducción</a>
+            <a href="./unidad3.html" class="btn-siguiente">Siguiente: U3 Modos de Conexión</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u2');
+                if (progressBar) {
+                    // Se establece el ancho final (2/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '28.57%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

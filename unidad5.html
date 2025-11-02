@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U5: Configuración del Listener</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u5" class="progress-bar" style="width: 0%;">5 de 7 (71%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 5. Configuración y Administración del Listener</h1>
+            <p>El Listener (Oyente) es un proceso de servidor que actúa como la puerta de entrada a la base de datos. Su función es escuchar las solicitudes de conexión entrantes, verificar el servicio solicitado y transferir la conexión al proceso de servidor adecuado. Su correcta configuración y administración son vitales para la disponibilidad de la base de datos.</p>
+        </section>
+
+        <section>
+            <h2>5.1 Creación y Estructura Base del Listener</h2>
+            <p>Aunque el Listener se puede configurar manualmente editando el archivo <code>listener.ora</code> (Unidad 4), la práctica recomendada es utilizar herramientas asistidas.</p>
+            
+            <h3>Uso de NETCA (Oracle Net Configuration Assistant)</h3>
+            <p><code>NETCA</code> es una herramienta gráfica o de línea de comandos proporcionada por Oracle para configurar todos los componentes de red, incluyendo la creación y configuración inicial del Listener. Esta herramienta garantiza que la sintaxis del <code>listener.ora</code> sea correcta y que los parámetros esenciales se establezcan de manera adecuada.</p>
+            
+            <h3>El Protocolo TCP/IP</h3>
+            <p>La inmensa mayoría de los Listener están configurados para escuchar sobre el protocolo TCP/IP en el puerto estándar 1521. Sin embargo, es posible configurar múltiples Listeners o Listeners únicos que escuchen en varios puertos o protocolos simultáneamente.</p>
+        </section>
+        
+        <section>
+            <h2>5.2 Administración con el Utilidad LSNRCTL</h2>
+            <p>La herramienta de línea de comandos <code>lsnrctl</code> (Listener Control) es la única vía para interactuar, administrar y diagnosticar el Listener mientras está en ejecución.</p>
+            
+            <p>Comandos esenciales del Listener:</p>
+            <pre><code>
+$ lsnrctl status 
+# Muestra el estado actual, el número de servicios registrados y la dirección de escucha.
+    
+$ lsnrctl start
+# Inicia el Listener definido en listener.ora.
+    
+$ lsnrctl stop
+# Detiene el Listener.
+    
+$ lsnrctl reload
+# Vuelve a leer el archivo listener.ora sin detener el proceso. Útil tras cambios menores.
+    
+$ lsnrctl services
+# Muestra los detalles de todos los servicios que el Listener está gestionando activamente.
+            </code></pre>
+            
+        </section>
+
+        <section>
+            <h2>5.3 Registro de Servicios: Estático vs. Dinámico</h2>
+            <p>Para que el Listener pueda redirigir una conexión a una base de datos, primero debe saber que la base de datos está disponible. Esto se logra mediante el registro de servicios.</p>
+            
+            <h3>Registro Dinámico (Recomendado)</h3>
+            <p>El registro dinámico es el método moderno y automático. Se basa en el proceso PMON (Process Monitor) de la base de datos.</p>
+            <ul>
+                <li><strong>Mecanismo:</strong> Cuando la instancia de la base de datos se inicia, el proceso PMON se registra automáticamente en todos los Listeners configurados en el archivo de inicialización de la base de datos (<code>local_listener</code> y <code>remote_listener</code>).</li>
+                <li><strong>Ventaja:</strong> Permite el balanceo de carga y el failover a nivel de Listener, y se actualiza automáticamente con los cambios en la instancia (ej. añadir un PDB).</li>
+                <li><strong>Requisito:</strong> La base de datos debe estar abierta (<code>OPEN</code>) para que PMON se pueda registrar.</li>
+            </ul>
+
+            <h3>Registro Estático</h3>
+            <p>Requiere la definición manual de la información del servicio directamente en el archivo <code>listener.ora</code> (sección <code>SID_LIST_LISTENER</code>).</p>
+            <ul>
+                <li><strong>Mecanismo:</strong> El Listener lee y almacena esta información al iniciar.</li>
+                <li><strong>Uso Crítico:</strong> Es estrictamente necesario para poder conectarse a la base de datos cuando la instancia está en estados administrativos como <code>NOMOUNT</code> o <code>MOUNT</code> (donde PMON aún no está completamente operativo).</li>
+                <li><strong>Desventaja:</strong> No soporta el balanceo de carga ni el *failover* y no se actualiza con el estado real de la instancia.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>5.4 Verificación del Estado y Pruebas de Conexión en Servidor</h2>
+            <p>La clave para un diagnóstico rápido es diferenciar si el problema es de la red o de la configuración del Listener.</p>
+            
+            <ol>
+                <li>Prueba de Disponibilidad del Listener: Ejecutar <code>lsnrctl status</code> en el servidor. Si el Listener está en estado Ready, la puerta de entrada está abierta.</li>
+                <li>Prueba de Registro de Servicio: Utilizar <code>lsnrctl services</code>. Debe listar el <code>SERVICE_NAME</code> correcto que los clientes están intentando usar. Si el servicio no aparece, es un problema de registro (revisar <code>PMON</code> o el registro estático).</li>
+                <li>Prueba de Conectividad con <code>tnsping</code> Local: Usar la utilidad <code>tnsping</code> en el propio servidor para verificar que el cliente (el servidor mismo) puede resolver el nombre del servicio correctamente, aislando problemas de red externos.</li>
+            </ol>
+            <p>Si todas las pruebas del servidor son exitosas, el problema reside casi con certeza en la configuración del cliente o en la red externa (firewall).</p>
+        </section>
+        
+        <div class="nav-controls">
+            
+            <a href="./unidad4.html" class="btn-anterior">Anterior: U4 Ficheros de Configuración</a>
+            <a href="./unidad6.html" class="btn-siguiente">Siguiente: U6 Conexiones Cliente </a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u5');
+                if (progressBar) {
+                    // Se establece el ancho final (5/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '71.42%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

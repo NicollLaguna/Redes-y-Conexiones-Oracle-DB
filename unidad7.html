@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U7: Diagnóstico y Resolución de Errores</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u7" class="progress-bar" style="width: 0%;">7 de 7 (100%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 7. Diagnóstico y Resolución de Errores Comunes de Red</h1>
+            <p>La capacidad de diagnosticar rápidamente un fallo de conexión es la habilidad más valiosa de un DBA en la capa de red. Esta unidad resume el flujo de verificación y detalla los tres errores más comunes de <code>Oracle Net Services</code>, proporcionando la causa raíz y la solución para cada uno.</p>
+        </section>
+
+        <section>
+            <h2>7.1 Metodología de Diagnóstico Paso a Paso</h2>
+            <p>Antes de investigar el código de error, el DBA debe seguir un procedimiento estandarizado para aislar la ubicación del fallo (Cliente, Listener, o Red/Firewall).</p>
+            
+            <ol>
+                <li>Prueba de Resolución de Nombres (Cliente):
+                    <p>Ejecutar <code>tnsping <alias></code> desde la máquina cliente. Si falla, el problema es de configuración en el cliente (<code>tnsnames.ora</code> o <code>sqlnet.ora</code>).</p>
+                </li>
+                <li>Prueba de Disponibilidad del Listener (Servidor):
+                    <p>Ejecutar <code>lsnrctl status</code> en el servidor. Esto confirma si el Listener está corriendo y escuchando en el puerto correcto.</p>
+                </li>
+                <li>Prueba de Registro del Servicio (Servidor):
+                    <p>Ejecutar <code>lsnrctl services</code>. Esto verifica si la instancia ha registrado correctamente el <code>SERVICE_NAME</code> que el cliente está solicitando. Si el servicio no aparece, es un problema de registro (<code>PMON</code> o registro estático).</p>
+                </li>
+                <li>Prueba de Conectividad Completa (Cliente):
+                    <p>Ejecutar <code>sqlplus user/pass@<alias></code>. Si <code>tnsping</code> es exitoso pero <code>SQL*Plus</code> falla, el problema está en la fase de transferencia o en la validación de la sesión (ej. cuenta bloqueada, fallo en el proceso dedicado).</p>
+                </li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>7.2 Herramientas de Diagnóstico y Logging</h2>
+            <p>La ubicación central de la información de diagnóstico es el ADR (Automatic Diagnostic Repository), definido por el parámetro <code>ADR_BASE</code> en el <code>sqlnet.ora</code>.</p>
+            
+            <h3>Log del Listener</h3>
+            <p>El archivo de log del Listener (ubicado en el ADR) registra todas las actividades del Listener, incluyendo inicios, paradas, y todos los intentos fallidos de conexión. Interpretar este log es crucial:</p>
+            <pre><code>
+# Ejemplo de entrada en el log del Listener
+2025-10-25T10:30:15.548000-05:00
+(CONNECT_DATA=(SERVICE_NAME=DEV_SERVICE)(CID=(PROGRAM=sqlplus)(HOST=client_pc)))
+* (ADDRESS=(PROTOCOL=tcp)(HOST=192.168.1.5)(PORT=50000)) * establish * DEV_SERVICE * 12514
+            </code></pre>
+            <p>Una entrada como la anterior indica que la conexión falló con el error 12514 y fue originada desde la IP 192.168.1.5.</p>
+        </section>
+
+        <section>
+            <h2>7.3 Errores de Conexión Comunes y Solución (ORA-12XXX)</h2>
+            
+            <h3>ORA-12154: No se puede resolver el nombre de servicio</h3>
+            <ul>
+                <li>Causa Raíz: El cliente no encontró el alias de conexión en ninguno de los métodos de nomenclatura especificados en <code>sqlnet.ora</code>. Este error ocurre antes de que el cliente intente contactar al Listener, por lo que no es un problema de red o de Listener.</li>
+                <li>Verificación:
+                    <ol>
+                        <li>Verificar que el alias esté escrito correctamente en la cadena de conexión.</li>
+                        <li>Verificar que el archivo <code>tnsnames.ora</code> exista y esté en la ruta correcta (<code>TNS_ADMIN</code>).</li>
+                        <li>Confirmar que el alias exista dentro de <code>tnsnames.ora</code> y no tenga errores de sintaxis (paréntesis desbalanceados, comillas).</li>
+                        <li>Verificar que el <code>sqlnet.ora</code> contenga <code>TNSNAMES</code> en la ruta: <code>NAMES.DIRECTORY_PATH=(TNSNAMES)</code>.</li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h3>ORA-12541: No hay Listener</h3>
+            <ul>
+                <li>Causa Raíz: El Listener no está activo o es inaccesible. El cliente pudo resolver el nombre (<code>tnsnames.ora</code> está bien) y envió la solicitud, pero el servidor o la red no respondieron al intento de conexión <code>TCP/IP</code>.</li>
+                <li>Verificación:
+                    <ol>
+                        <li>Servidor: Ejecutar <code>lsnrctl status</code>. Si el Listener está inactivo, usar <code>lsnrctl start</code>.</li>
+                        <li>Red: Si el Listener está corriendo, el problema es un firewall entre el cliente y el servidor, o una dirección IP/puerto incorrecta en el <code>tnsnames.ora</code> del cliente.</li>
+                    </ol>
+                </li>
+            </ul>
+
+            <h3>ORA-12514: El Listener no reconoce el servicio solicitado</h3>
+            <ul>
+                <li>Causa Raíz: El Listener está activo, pero no sabe dónde enviar la conexión. Esto ocurre porque el servicio de base de datos (<code>SERVICE_NAME</code> o <code>SID</code>) solicitado por el cliente no está registrado ni dinámica ni estáticamente en el Listener.</li>
+                <li>Verificación:
+                    <ol>
+                        <li>Ejecutar <code>lsnrctl services</code> en el servidor. El servicio del cliente (ej. <code>BD_PROD</code>) debe aparecer como 'Ready'.</li>
+                        <li>Si el servicio está ausente, forzar el registro: <code>ALTER SYSTEM REGISTER;</code>.</li>
+                        <li>Verificar que el <code>SERVICE_NAME</code> en el <code>tnsnames.ora</code> del cliente coincida exactamente con el <code>SERVICE_NAMES</code> de la instancia de la base de datos (parámetro <code>service_names</code> en el <code>init.ora</code>).</li>
+                    </ol>
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>¡Curso Finalizado!</h2>
+            <p>Con esta unidad, usted domina la arquitectura, la configuración y el diagnóstico de la capa de red de Oracle Database. La práctica constante con <code>tnsping</code>, <code>lsnrctl</code> y la interpretación de los archivos <code>tnsnames.ora</code> y <code>listener.ora</code> le permitirán asegurar la conectividad y disponibilidad de sus sistemas.</p>
+            <p style="text-align: center; font-weight: bold; margin-top: 30px; font-size: 1.2em;">¡Felicidades por completar el curso!</p>
+        </section>
+        
+        <div class="nav-controls">
+            
+            <a href="./unidad6.html" class="btn-anterior">Anterior: U6 Conexiones Cliente</a>
+            <button onclick="showCompletionModal()" class="btn-siguiente">Finalizar curso</button>
+        </div>
+
+    </div>
+
+    <div id="completionModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeCompletionModal()">&times;</span>
+            <div class="modal-body">
+                <h2>🎉 ¡Felicidades! ¡Curso Terminado! 🎉</h2>
+                <p>Has completado exitosamente la Especialización en Redes y Conexiones de Oracle DB.</p>
+                <p>Ahora tienes las herramientas y el conocimiento para diagnosticar y solucionar cualquier problema de conectividad, desde el temido <code>ORA-12154</code> hasta fallos complejos de Listener.</p>
+                <a href="./index.html" class="cta-button" style="margin-top: 25px;">Volver a la Página Principal</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Función para mostrar el modal
+        function showCompletionModal() {
+            document.getElementById('completionModal').style.display = 'block';
+        }
+
+        // Función para cerrar el modal
+        function closeCompletionModal() {
+            document.getElementById('completionModal').style.display = 'none';
+        }
+
+        // Cierra el modal si el usuario hace clic fuera de él
+        window.onclick = function(event) {
+            var modal = document.getElementById('completionModal');
+            if (event.target == modal) {
+                closeCompletionModal();
+            }
+        }
+        
+        // Animación de la barra de progreso al cargar
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u7');
+                if (progressBar) {
+                    progressBar.style.width = '100%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U4: Ficheros de Configuración de Red</title>
+      <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u4" class="progress-bar" style="width: 0%;">4 de 7 (57%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 4. Ficheros de Configuración de Red en Oracle Net</h1>
+            <p>La funcionalidad de <code>Oracle Net Services</code> se basa en archivos de texto plano que definen las reglas de comunicación, los puntos de escucha y los alias de conexión. El dominio de estos tres archivos es la habilidad más fundamental de un DBA para la resolución de problemas de conectividad.</p>
+        </section>
+
+        <section>
+            <h2>4.1 Ubicación y Precedencia</h2>
+            <p>Todos los archivos de configuración de red se encuentran, por defecto, en el siguiente directorio:</p>
+            <ul>
+                <li>Ubicación: <code>$ORACLE_HOME/network/admin</code></li>
+            </ul>
+            <p>Aunque la ubicación por defecto es la norma, Oracle utiliza el orden de precedencia de las siguientes variables de entorno para encontrar el directorio de administración:</p>
+            <ol>
+                <li>La ruta especificada por la variable de entorno <code>TNS_ADMIN</code>.</li>
+                <li>Si <code>TNS_ADMIN</code> no está definida, se usa la ubicación por defecto: <code>$ORACLE_HOME/network/admin</code>.</li>
+            </ol>
+            <p>Utilizar <code>TNS_ADMIN</code> es una práctica recomendada en entornos con múltiples instalaciones de Oracle (múltiples <code>ORACLE_HOME</code>) para centralizar y simplificar el mantenimiento de la configuración de red.</p>
+        </section>
+        
+        <section>
+            <h2>4.2 El Archivo <code>listener.ora</code> (Lado Servidor)</h2>
+            <p>Este archivo es la "hoja de ruta" del Listener. Define dónde debe escuchar el Listener y a qué servicios debe redirigir las conexiones. Es exclusivo del servidor de bases de datos.</p>
+            
+            <h3>Estructura y Parámetros Clave</h3>
+            <p>El <code>listener.ora</code> define una o más entradas de Listener y sus direcciones de protocolo (direcciones de escucha).</p>
+            <pre><code>
+# Definición del Listener
+LISTENER =
+  (DESCRIPTION_LIST =
+    (DESCRIPTION =
+      (ADDRESS = (PROTOCOL = TCP)(HOST = servidor-oracle)(PORT = 1521))
+    )
+  )
+
+# Registro Estático de Servicios
+SID_LIST_LISTENER =
+  (SID_LIST =
+    (SID_DESC =
+      (SID_NAME = ORCL)
+      (ORACLE_HOME = /u01/app/oracle/product/19.0.0/dbhome_1)
+    )
+  )
+            </code></pre>
+            <ul>
+                <li><code>LISTENER</code>: Nombre único del proceso Listener.</li>
+                <li><code>PROTOCOL</code>, <code>HOST</code>, <code>PORT</code>: Definen el punto de escucha. El puerto estándar para Oracle es 1521.</li>
+                <li><code>SID_LIST_LISTENER</code>: Contiene entradas de registro estático. El registro estático es necesario si se necesita acceder a la base de datos sin iniciar la instancia (ej. para tareas administrativas como <code>STARTUP MOUNT</code>). El registro dinámico (el método preferido, cubierto en la Unidad 5) anula esta sección.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>4.3 El Archivo <code>tnsnames.ora</code> (Lado Cliente)</h2>
+            <p>Este archivo es la "libreta de direcciones" del cliente. Contiene alias sencillos que mapean a complejas cadenas de conexión de red. Es el archivo consultado en el modo Local Naming (Unidad 3).</p>
+            
+            <h3>Estructura y Parámetros Clave</h3>
+            <p>Cada entrada del <code>tnsnames.ora</code> define un NET SERVICE NAME (el alias).</p>
+            <pre><code>
+# Alias de conexión
+PRODUCCION =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = servidor-oracle)(PORT = 1521))
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SERVICE_NAME = PRD_SERVICE) # Nombre del servicio de la BD
+    )
+  )
+            </code></pre>
+            <ul>
+                <li><code>PRODUCCION</code>: El alias de conexión que el usuario introduce (ej. <code>user/pass@PRODUCCION</code>).</li>
+                <li><code>HOST</code> y <code>PORT</code>: Dirección del Listener al que se debe contactar.</li>
+                <li><code>SERVICE_NAME</code>: El nombre del servicio de la base de datos, que el Listener utiliza para identificar la instancia a la que debe redirigir la conexión. Este es el parámetro más importante para conexiones a bases de datos modernas (CDB/PDB).</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>4.4 El Archivo <code>sqlnet.ora</code> (Control Global)</h2>
+            <p>El <code>sqlnet.ora</code> es el archivo de control. Define el comportamiento de <code>Oracle Net Services</code> a nivel global tanto en el cliente como en el servidor. No contiene direcciones, sino reglas de funcionamiento.</p>
+
+            <h3>Parámetros de Control Clave</h3>
+            <ul>
+                <li><code>NAMES.DIRECTORY_PATH</code>:
+                    <p>Define la secuencia y el orden de los métodos de resolución de nombres a utilizar. Por ejemplo, <code>(TNSNAMES, EZCONNECT, LDAP)</code>.</p>
+                </li>
+                <li><code>SQLNET.ENCRYPTION_SERVER</code> / <code>CLIENT</code>:
+                    <p>Controla el cifrado de datos transmitidos a través de la red.</p>
+                </li>
+                <li><code>SQLNET.AUTHENTICATION_SERVICES</code>:
+                    <p>Define el método de autenticación a utilizar (ej. autenticación por sistema operativo, Kerberos).</p>
+                </li>
+                <li><code>ADR_BASE</code>:
+                    <p>Especifica la ubicación base del ADR (Automatic Diagnostic Repository), donde se almacenan los logs del Listener, logs de alertas y archivos de *trace*.</p>
+                </li>
+            </ul>
+            <p>Una configuración incorrecta o la omisión de un método en el <code>NAMES.DIRECTORY_PATH</code> es la causa directa del error <code>ORA-12154</code> (no se puede resolver el nombre de servicio).</p>
+        </section>
+        
+        <div class="nav-controls">
+        
+            <a href="./unidad3.html" class="btn-anterior">Anterior: U3 Modos de Conexión</a>
+            <a href="./unidad5.html" class="btn-siguiente">Siguiente: U5 Configuración del Listener</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u4');
+                if (progressBar) {
+                    // Se establece el ancho final (4/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '57.14%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

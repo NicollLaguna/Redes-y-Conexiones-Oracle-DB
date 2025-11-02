@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U6: Configuración y Prueba de Conexiones Cliente</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u6" class="progress-bar" style="width: 0%;">6 de 7 (85%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 6. Configuración y Prueba de Conexiones Cliente</h1>
+            <p>El establecimiento exitoso de una conexión requiere que el entorno cliente esté configurado para entender cómo localizar y comunicarse con el <code>Listener</code> del servidor. Esta unidad se centra en la instalación de los componentes de red necesarios en el cliente y en la utilización de las herramientas de diagnóstico esenciales para verificar la conectividad.</p>
+        </section>
+
+        <section>
+            <h2>6.1 Configuración de los Archivos de Red en el Cliente</h2>
+            <p>Un cliente necesita el software <code>Oracle Net Services</code> instalado (que viene incluido en el *Instant Client* o la instalación completa del cliente Oracle) y la configuración de al menos uno de los métodos de nomenclatura (Unidad 3).</p>
+            
+            <h3>Componentes de Configuración Clave</h3>
+            <ul>
+                <li><strong><code>tnsnames.ora</code>:</strong> Es el archivo principal para el modo Local Naming. Debe contener una entrada con el alias del servicio de base de datos, la dirección IP del servidor y el puerto del <code>Listener</code>. Este archivo debe residir en el directorio apuntado por la variable de entorno <code>TNS_ADMIN</code>.</li>
+                <li><strong><code>sqlnet.ora</code>:</strong> Opcional, pero crucial para el control. En el cliente, este archivo define el orden de resolución de nombres (ej. usar <code>TNSNAMES</code> o <code>EZCONNECT</code>) y configura parámetros de seguridad como el cifrado y el *checksum* para la integridad de los datos.</li>
+            </ul>
+            
+            <p>La configuración más común para el cliente es simplemente tener un archivo <code>tnsnames.ora</code> que se ajuste al servidor y una instalación funcional de <code>Oracle Net</code>.</p>
+        </section>
+        
+        <section>
+            <h2>6.2 Flujo Completo de Conexión y la Importancia de la Cadena</h2>
+            <p>La cadena de conexión es el punto de inicio. Cuando un usuario intenta conectarse, se desencadena el siguiente flujo completo:</p>
+            <ol>
+                <li><strong>Inicio Cliente:</strong> El usuario introduce una cadena (ej. <code>user/pass@PRODUCCION</code>). <code>Oracle Net Services</code> cliente intercepta esta solicitud.</li>
+                <li><strong>Resolución de Nombre:</strong> El cliente consulta el método de nomenclatura configurado (ej. <code>tnsnames.ora</code>) para convertir <code>PRODUCCION</code> a <code>(HOST=192.168.1.10)(PORT=1521)(SERVICE_NAME=BD_PROD)</code>.</li>
+                <li><strong>Conexión al Listener:</strong> El cliente envía un paquete <code>TCP/IP</code> al servidor. El <code>Listener</code> (servidor, puerto 1521) acepta el paquete.</li>
+                <li><strong>Redirección del Listener:</strong> El <code>Listener</code> verifica la disponibilidad de <code>BD_PROD</code> y lanza (o asigna) un Proceso Dedicado para el cliente. Notifica al cliente la nueva dirección de este proceso.</li>
+                <li><strong>Sesión Establecida:</strong> El cliente se desconecta del <code>Listener</code> y se conecta directamente al Proceso Dedicado. La sesión de base de datos inicia en este punto.</li>
+            </ol>
+            <p>Una falla en cualquiera de estos pasos resultará en un error de conectividad (<code>ORA-12XXX</code>), lo que nos lleva a las herramientas de prueba.  </p>
+        </section>
+
+        <section>
+            <h2>6.3 Herramientas de Prueba de Conectividad</h2>
+            <p>El DBA y el usuario final tienen acceso a herramientas clave para verificar el éxito de la conexión, cada una probando una etapa diferente del flujo.</p>
+            
+            <h3>6.3.1 La Utilidad <code>tnsping</code></h3>
+            <p><code>tnsping</code> es la primera y mejor herramienta para diagnosticar problemas de resolución de nombres y accesibilidad del <code>Listener</code>. Solo prueba la capa de red; no requiere una base de datos abierta.</p>
+            <ul>
+                <li><strong>Función:</strong> Simula el proceso de resolución de nombres de <code>Oracle Net</code> (lee <code>tnsnames.ora</code> o usa <code>EZCONNECT</code>) y verifica que el <code>Listener</code> esté en línea.</li>
+                <li><strong>Sintaxis:</strong> <code>tnsping <alias_tns></code> o <code>tnsping <servidor>:<puerto>/<servicio></code></li>
+                <li><strong>Resultado Clave:</strong> Si es exitoso, devuelve <code>OK</code> y la latencia. Si falla con "TNS-12154", es un problema de resolución de nombre (<code>tnsnames.ora</code> o <code>sqlnet.ora</code> incorrecto).</li>
+            </ul>
+
+            <h3>6.3.2 <code>SQL*Plus</code></h3>
+            <p>La herramienta tradicional de línea de comandos de Oracle. Prueba el flujo de conexión completo, incluyendo la autenticación y el inicio de sesión.</p>
+            <ul>
+                <li><strong>Sintaxis:</strong> <code>sqlplus <usuario>/<contraseña>@<alias_tns></code></li>
+                <li><strong>Propósito:</strong> Si <code>tnsping</code> es exitoso y <code>SQL*Plus</code> falla, el problema puede estar en la base de datos (ej. servicio no registrado correctamente en el <code>Listener</code>, o cuenta bloqueada).</li>
+            </ul>
+
+            <h3>6.3.3 <code>SQL Developer</code> / Herramientas Gráficas</h3>
+            <p>Utilizan internamente la capa de <code>Oracle Net Services</code>. Son útiles para conexiones que usan JDBC/ODBC, pero para el diagnóstico inicial, siempre se recomienda usar <code>tnsping</code> para aislar el problema de red antes de involucrar la interfaz gráfica.</p>
+        </section>
+
+        <section>
+            <h2>6.4 Conexiones Locales vs. Remotas</h2>
+            <p>La principal diferencia en el cliente radica en si se utiliza el protocolo BEQ o TCP/IP.</p>
+            <ul>
+                <li>Conexión Local (Misma Máquina): Si el cliente no especifica un alias de conexión, se usa el protocolo BEQ (Unidad 3). Esta conexión es rápida pero no prueba la configuración de red.</li>
+                <li>Conexión Remota (TCP/IP): Siempre requiere el uso de la capa <code>Oracle Net</code> (ya sea <code>tnsnames.ora</code> o <code>EZCONNECT</code>) para dirigir el tráfico a través de la red hasta el <code>Listener</code>. Este es el escenario de uso más común en producción.</li>
+            </ul>
+        </section>
+        
+        <div class="nav-controls">
+            
+            <a href="./unidad5.html" class="btn-anterior">Anterior: U5 Configuración del Listener</a>
+            <a href="./unidad7.html" class="btn-siguiente">Siguiente: U7 Diagnóstico y Errores</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u6');
+                if (progressBar) {
+                    // Se establece el ancho final (6/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '85.71%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>

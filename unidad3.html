@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U3: Modos de Conexión en Oracle</title>
+        <link rel="stylesheet" href="./style.css">
+    <link rel="shortcut icon" href="./icono.png" type="image/x-icon">
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="progress-bar-container">
+            <div id="progress-u3" class="progress-bar" style="width: 0%;">3 de 7 (42%)</div>
+        </div>
+
+        <section>
+            <h1>Unidad 3. Modos de Conexión y Resolución de Nombres en Oracle</h1>
+            <p>El modo de conexión, o método de nomenclatura, es el protocolo o mecanismo que <code>Oracle Net Services</code> utiliza en el lado del cliente para traducir un alias o un nombre de servicio (lo que el usuario escribe) a una dirección de red física (IP y puerto del <code>Listener</code>). Entender la jerarquía de resolución de nombres es esencial para diagnosticar errores como el temido <code>ORA-12154</code>.</p>
+        </section>
+
+        <section>
+            <h2>3.1 Resolución de Nombres en Oracle Net</h2>
+            <p>La resolución de nombres se controla a través del archivo <code>sqlnet.ora</code> (Unidad 4), específicamente mediante el parámetro <code>NAMES.DIRECTORY_PATH</code>. Este parámetro define la secuencia en la que el cliente intentará buscar la información de conexión. Los modos de conexión son las diferentes fuentes de datos que esta ruta puede utilizar.</p>
+        </section>
+        
+        <section>
+            <h2>3.2 Modos de Nomenclatura Locales</h2>
+            <p>Estos métodos dependen de la información de conexión almacenada o especificada en la máquina cliente.</p>
+
+            <h3>3.2.1 Local Naming (Mediante <code>tnsnames.ora</code>)</h3>
+            <p>Este es el método de conexión más antiguo y robusto de Oracle. Se basa en un archivo de texto plano llamado <code>tnsnames.ora</code>, ubicado en el directorio de configuración de <code>Oracle Net</code> del cliente (<code>$ORACLE_HOME/network/admin</code>).</p>
+            <ul>
+                <li><strong>Mecanismo:</strong> El cliente busca un alias predefinido (<code>NET_SERVICE_NAME</code>) en el archivo. El alias contiene la dirección de red completa y el nombre del servicio de la base de datos (<code>SERVICE_NAME</code>).</li>
+                <li><strong>Sintaxis:</strong> El usuario se conecta usando: <code><usuario>/<contraseña>@<alias_tns></code>.</li>
+                <li><strong>Ventaja:</strong> Soporte completo para características avanzadas de <code>Oracle Net</code>, como balanceo de carga, *failover* (conmutación por error) y múltiples protocolos.</li>
+                <li><strong>Desventaja:</strong> Requiere mantenimiento manual del archivo <code>tnsnames.ora</code> en cada máquina cliente.</li>
+            </ul>
+
+            <h3>3.2.2 Easy Connect (EZCONNECT)</h3>
+            <p>Introducido para simplificar la conectividad, especialmente en entornos ad-hoc y scripting. Este modo permite conectarse sin necesidad de ningún archivo de configuración local.</p>
+            <ul>
+                <li><strong>Mecanismo:</strong> La información de conexión se proporciona directamente en la cadena de conexión de la forma: <code><hostname>:<port>/<service_name></code>.</li>
+                <li><strong>Sintaxis:</strong> El usuario se conecta usando: <code><usuario>/<contraseña>@<servidor>:<puerto>/<servicio></code>.</li>
+                <li><strong>Ventaja:</strong> Cero configuración. Extremadamente rápido para conexiones de prueba y desarrollo.</li>
+                <li><strong>Desventaja:</strong> No soporta todas las funcionalidades avanzadas de <code>Oracle Net</code> que sí soporta <code>tnsnames.ora</code> (ej. balanceo de carga cliente o múltiples direcciones de Listener).</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>3.3 Modos de Nomenclatura Centralizados</h2>
+            <p>Estos métodos están diseñados para entornos empresariales grandes donde el manejo de miles de archivos <code>tnsnames.ora</code> distribuidos resulta inmanejable.</p>
+            
+            <h3>3.3.1 Directory Naming (LDAP/OID)</h3>
+            <p>Utiliza un servicio de directorio centralizado basado en el protocolo <code>LDAP (Lightweight Directory Access Protocol)</code>, como <code>Oracle Internet Directory (OID)</code> o <code>Microsoft Active Directory</code>.</p>
+            <ul>
+                <li><strong>Mecanismo:</strong> El cliente consulta el servidor de directorio. El servidor LDAP almacena la información de red de todos los servicios.</li>
+                <li><strong>Ventaja:</strong> Administración centralizada de la información de conexión. Un cambio en el servidor LDAP se propaga inmediatamente a todos los clientes de la red.</li>
+                <li><strong>Caso de Uso:</strong> Implementaciones a gran escala (miles de usuarios o bases de datos).</li>
+            </ul>
+
+            <h3>3.3.2 External Naming</h3>
+            <p>Permite integrar sistemas de nomenclatura de terceros que la empresa ya esté utilizando, como <code>NIS (Network Information Service)</code>. Este modo es menos común en implementaciones modernas de Oracle.</p>
+        </section>
+
+        <section>
+            <h2>3.4 BEQ (Bequeath Protocol) - La Conexión Interna</h2>
+            <p>El protocolo <code>BEQ</code> es un modo de conexión especial que no utiliza la capa de red <code>TCP/IP</code> ni el <code>Listener</code>.</p>
+            <ul>
+                <li><strong>Uso:</strong> Se utiliza únicamente cuando la aplicación cliente (ej. <code>SQL*Plus</code>) y la instancia de la base de datos residen en el mismo servidor.</li>
+                <li><strong>Mecanismo:</strong> La comunicación se realiza mediante mecanismos locales del sistema operativo (memoria compartida o *pipes*), sin involucrar la red.</li>
+                <li><strong>Ejemplo Típico:</strong> Cuando un DBA se conecta a <code>SQL*Plus</code> y ejecuta <code>CONNECT / AS SYSDBA</code>. Al no especificar una cadena de red, Oracle asume el protocolo <code>BEQ</code>.</li>
+                <li><strong>Nota:</strong> Si el DBA especifica una cadena de red, incluso estando en el servidor local, se usará el <code>Listener</code> y <code>TCP/IP</code>, no <code>BEQ</code>.</li>
+            </ul>
+        </section>
+        
+        <section>
+            <h2>3.5 Matriz de Comparación y Usos Estratégicos</h2>
+            <p>La siguiente tabla resume los modos de conexión más relevantes y sus aplicaciones prácticas:</p>
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>Modo</th>
+                        <th>Método de Configuración</th>
+                        <th>Soporte a Características Avanzadas (Failover)</th>
+                        <th>Mejor Caso de Uso</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>Local Naming</code></td>
+                        <td>Archivo <code>tnsnames.ora</code> (Local)</td>
+                        <td>Sí (Completo)</td>
+                        <td>Entornos medianos, Producción, Alta Disponibilidad.</td>
+                    </tr>
+                    <tr>
+                        <td><code>Easy Connect</code></td>
+                        <td>Ninguno (Cadena directa)</td>
+                        <td>No</td>
+                        <td>Pruebas ad-hoc, Scripting, Desarrollo simple.</td>
+                    </tr>
+                    <tr>
+                        <td><code>Directory Naming</code></td>
+                        <td>Servidor LDAP/OID (Centralizado)</td>
+                        <td>Sí (Completo)</td>
+                        <td>Grandes corporaciones con miles de clientes.</td>
+                    </tr>
+                    <tr>
+                        <td><code>BEQ</code></td>
+                        <td>Ninguno (Conexión local)</td>
+                        <td>N/A (No usa red)</td>
+                        <td>Tareas administrativas locales de DBA (<code>sysdba</code>).</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+        </section>
+        
+        <div class="nav-controls">
+            <a href="./unidad2.html" class="btn-anterior">Anterior: U2 Net Services</a>
+            <a href="./unidad4.html" class="btn-siguiente">Siguiente: U4 Ficheros de Configuración</a>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                var progressBar = document.getElementById('progress-u3');
+                if (progressBar) {
+                    // Se establece el ancho final (3/7), y el CSS se encarga de la animación lenta (1.5s)
+                    progressBar.style.width = '42.85%'; 
+                }
+            }, 50); 
+        });
+    </script>
+
+</body>
+</html>
